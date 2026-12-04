@@ -35,6 +35,8 @@ local function setspeed(pl)
     if mode ~= "off" and mode ~= "Invincible" and not rates[mode] then return end
     modes[pick] = mode
     times[pick] = 0
+    local speed = mode == "Invincible" and "really fast" or mode
+    tm.playerUI.ShowIntrusiveMessageForPlayer(pick, "RepairMod", "<color=green>Your repair speed is now: " .. speed .. ". </color>Download RepairMod on the workshop.", 5)
     updatetickrate()
     refreshui()
 end
@@ -42,7 +44,7 @@ end
 local function open(pl)
     if pl.playerId ~= 0 then return end
     local id = tonumber(pl.data)
-    for i, player in ipairs(tm.players.CurrentPlayers()) do
+    for _, player in ipairs(tm.players.CurrentPlayers()) do
         if player.playerId == id then
             pick = id
             refreshui()
@@ -57,7 +59,7 @@ refreshui = function()
     local list = tm.players.CurrentPlayers()
     local found = false
     if pick ~= nil then
-        for i, player in ipairs(list) do
+        for _, player in ipairs(list) do
             if player.playerId == pick then
                 found = true
                 local mode = modes[pick] or "off"
@@ -74,7 +76,7 @@ refreshui = function()
     end
     if not found then
         pick = nil
-        for i, pl in ipairs(list) do
+        for _, pl in ipairs(list) do
             button(0, pl.playerId, "<noparse>" .. pl.playerName, open, pl.playerId)
         end
     end
@@ -82,6 +84,7 @@ refreshui = function()
 end
 
 tm.players.OnPlayerJoined.add(function(pl)
+    tm.playerUI.ShowIntrusiveMessageForPlayer(pl.playerId, "RepairMod", "<color=#20a0de>RepairMod is now active. It repairs your creations. Download it on workshop.", 6)
     modes[pl.playerId] = nil
     times[pl.playerId] = nil
     shouldrefresh = true
@@ -103,16 +106,22 @@ tm.os.SetModTargetDeltaTime(0.25)
 
 function update()
     if shouldrefresh then refreshui() end
-    for i, player in ipairs(tm.players.CurrentPlayers()) do
+    for _, player in ipairs(tm.players.CurrentPlayers()) do
         local id = player.playerId
         local mode = modes[id] or "off"
         local rate = rates[mode]
         if rate or mode == "Invincible" then
-            if rate then times[id] = (times[id] or 0) + tm.os.GetModDeltaTime() end
+            if rate then 
+                times[id] = (times[id] or 0) + tm.os.GetModDeltaTime() 
+            end
+            
             if mode == "Invincible" or times[id] >= rate then
-                if rate then times[id] = times[id] % rate end
-                for i, builds in ipairs(tm.players.GetPlayerStructures(id)) do
-                    for j, block in ipairs(builds.GetBlocks()) do
+                if rate then 
+                    times[id] = times[id] % rate 
+                end
+
+                for _, builds in ipairs(tm.players.GetPlayerStructures(id)) do
+                    for _, block in ipairs(builds.GetBlocks()) do
                         if block.Exists() and (block.IsDamaged() or (mode == "Invincible" and block.IsDead())) then
                             block.Revive()
                         end
